@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#080d18">
+  <title>BlueLedger</title>
+  <link rel="stylesheet" href="/dashboard.css">
+  <script src="/dashboard.js" defer></script>
+</head>
+<body>
+  <svg class="icon-library" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="icon-grades" viewBox="0 0 24 24"><path d="M5 4.5h12a2 2 0 0 1 2 2v13H7a2 2 0 0 1-2-2zM5 17.5a2 2 0 0 1 2-2h12M9 8h6M9 11h4"/></symbol>
+    <symbol id="icon-schedule" viewBox="0 0 24 24"><rect x="4" y="6" width="16" height="15" rx="3"/><path d="M8 3v5m8-5v5M4 11h16"/></symbol>
+    <symbol id="icon-attendance" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></symbol>
+    <symbol id="icon-documents" viewBox="0 0 24 24"><path d="M3.5 8a2 2 0 0 1 2-2h5l2 2h6a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/></symbol>
+    <symbol id="icon-mail" viewBox="0 0 24 24"><rect x="3.5" y="6" width="17" height="13" rx="3"/><path d="m5 8 7 5 7-5"/></symbol>
+    <symbol id="icon-student" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c.5-4 3-6 7-6s6.5 2 7 6"/></symbol>
+  </svg>
+  <header class="topbar">
+    <div class="brand">
+      <svg class="brand-mark" viewBox="0 0 36 36" aria-hidden="true">
+        <rect x="1" y="1" width="34" height="34" rx="9" fill="currentColor"/>
+        <path d="M10 24V12h6v12m4 0V9h6v15M9 27h18" fill="none" stroke="#10233f" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <span>BlueLedger</span>
+    </div>
+    <div class="top-actions">
+      <span id="connection" class="connection">StudentVUE</span>
+      <button id="refresh" class="button secondary" hidden>
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M16 8a6 6 0 0 0-10-3L4 7m0-4v4h4m-4 5a6 6 0 0 0 10 3l2-2m0 4v-4h-4"/></svg>
+        Refresh
+      </button>
+      <button id="signout" class="button secondary" type="button" hidden>Sign out</button>
+    </div>
+  </header>
+  <div class="app-layout">
+    <aside class="sidebar" aria-label="App navigation">
+      <div class="side-label">Workspace</div>
+      <nav id="area-nav" class="area-nav" aria-label="Student tools">
+        <button type="button" data-area="grades" aria-current="page"><svg class="nav-icon" aria-hidden="true"><use href="#icon-grades"/></svg>Grades</button>
+        <button type="button" data-area="schedule"><svg class="nav-icon" aria-hidden="true"><use href="#icon-schedule"/></svg>Schedule</button>
+        <button type="button" data-area="attendance"><svg class="nav-icon" aria-hidden="true"><use href="#icon-attendance"/></svg>Attendance</button>
+        <button type="button" data-area="documents"><svg class="nav-icon" aria-hidden="true"><use href="#icon-documents"/></svg>Documents</button>
+        <button type="button" data-area="mail"><svg class="nav-icon" aria-hidden="true"><use href="#icon-mail"/></svg>Mail</button>
+        <button type="button" data-area="student"><svg class="nav-icon" aria-hidden="true"><use href="#icon-student"/></svg>Student info</button>
+      </nav>
+      <div class="side-label semester-label">Semesters</div>
+      <nav id="period-nav" aria-label="Select a reporting period"></nav>
+    </aside>
+    <main class="workspace">
+      <div id="notice" class="notice" role="status">
+        <span id="notice-text">Connecting to StudentVUE…</span>
+        <button id="login" class="button primary" hidden>Log in to StudentVUE</button>
+        <button id="retry" class="button secondary" hidden>Try again</button>
+      </div>
+      <div id="dashboard" hidden>
+        <div class="page-heading">
+          <div>
+            <div id="breadcrumb" class="breadcrumb"></div>
+            <h1 id="period-title">Grades</h1>
+            <p id="period-dates" class="muted"></p>
+          </div>
+        </div>
+        <section class="panel overview-panel" aria-labelledby="overview-title">
+          <div class="section-head"><div><h2 id="overview-title">Semester grades</h2><p class="muted">Select a grade to explore its assignments.</p></div></div>
+          <div class="table-wrap">
+            <table class="overview-table"><thead id="overview-head"></thead><tbody id="overview-body"></tbody></table>
+          </div>
+        </section>
+        <div class="detail-heading">
+          <div><div id="detail-period" class="breadcrumb"></div><h2>Class analysis</h2></div>
+          <div class="course-picker"><label for="course-select">Class</label><select id="course-select"></select></div>
+        </div>
+        <nav id="analysis-periods" class="analysis-periods" aria-label="Choose quarter or semester classes"></nav>
+        <section class="weights panel" aria-labelledby="weights-title">
+          <div class="section-head">
+            <div><h2 id="weights-title">Grade breakdown</h2><p id="weight-caption" class="muted"></p></div>
+            <div class="grade-readout"><span id="current-grade"></span><strong id="current-score"></strong></div>
+          </div>
+          <div id="weight-bar" class="weight-bar" aria-hidden="true"></div>
+          <div id="weight-list" class="weight-list"></div>
+        </section>
+        <div class="analysis-grid">
+          <section class="panel chart-panel" aria-labelledby="chart-title">
+            <div class="section-head">
+              <div><h2 id="chart-title">Grade history</h2><p class="muted">Changes over time for this period</p></div>
+            </div>
+            <div id="chart" class="chart"></div>
+            <div class="chart-key"><span><i class="key-line"></i> Due-date estimate</span><span><i class="key-dot"></i> Saved grade</span></div>
+            <p class="footnote">Estimate dots show assignment categories on each due date. Saved grades are recorded when you refresh.</p>
+          </section>
+          <section class="panel whatif" aria-labelledby="whatif-title">
+            <details class="whatif-disclosure">
+              <summary class="whatif-summary">
+                <span class="whatif-summary-title">
+                  <span id="whatif-title" role="heading" aria-level="2">What-if calculator</span>
+                  <span class="muted">Adjust future assignments</span>
+                </span>
+                <span class="whatif-summary-grade"><span>Live projection</span><strong id="projected" aria-live="polite">—</strong></span>
+                <span class="whatif-chevron" aria-hidden="true"></span>
+              </summary>
+            <div class="whatif-controls">
+            <form id="whatif-form">
+              <div class="field"><label for="scenario-category">Category</label><select id="scenario-category" required></select></div>
+              <div class="input-pair">
+                <label>Points earned<input id="scenario-earned" type="number" min="0" step="any" value="90" required></label>
+                <label>Points possible<input id="scenario-possible" type="number" min="0.01" step="any" value="100" required></label>
+              </div>
+              <label class="range-label"><span>Assignment score <output id="range-score">90%</output></span>
+                <input id="scenario-range" type="range" min="0" max="100" step="1" value="90">
+              </label>
+              <button class="button secondary" type="submit">Add to scenarios</button>
+            </form>
+            <div id="scenarios" class="scenarios"></div>
+            <button id="clear-whatifs" class="remove-scenario" type="button" hidden>Clear all what-ifs</button>
+            <p id="projection-change" class="muted"></p>
+            <p id="projection-note" class="footnote">Estimates may differ from teacher rules.</p>
+            <details class="target-calculator">
+              <summary>Target grade calculator</summary>
+              <p class="muted">Find the score needed on one assignment to reach a class goal.</p>
+              <label class="field">Target class grade (%)<input id="target-grade" type="number" min="0" max="200" step="any" value="90"></label>
+              <label class="field">Assignment<select id="target-assignment"></select></label>
+              <p id="target-result" class="target-result" aria-live="polite">Select an assignment.</p>
+              <p class="footnote">Includes saved what-if scores for this class. Results are estimates.</p>
+            </details>
+            </div>
+            </details>
+          </section>
+        </div>
+        <section class="panel assignments-panel" aria-labelledby="assignments-title">
+          <div class="section-head assignment-head">
+            <div><h2 id="assignments-title">Assignments</h2><p id="assignment-count" class="muted"></p></div>
+            <div class="filters">
+              <label class="sr-only" for="search">Search assignments</label>
+              <input id="search" type="search" placeholder="Search assignments">
+              <label class="sr-only" for="category-filter">Filter by category</label>
+              <select id="category-filter"><option value="">All categories</option></select>
+            </div>
+          </div>
+          <p class="footnote">Open Try score on multiple assignments. Each slider updates the combined projection automatically.</p>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th scope="col">Assignment</th><th scope="col">Category</th><th scope="col">Due date</th><th scope="col">Score</th><th scope="col">Est. weight</th><th scope="col">What-if</th></tr></thead>
+              <tbody id="assignment-rows"></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+      <section id="area-view" hidden aria-labelledby="area-title">
+        <div class="page-heading"><div><div class="breadcrumb">Student tools</div><h1 id="area-title"></h1><p id="area-description" class="muted"></p></div>
+          <button id="area-refresh" type="button" class="button secondary">Refresh</button></div>
+        <div id="area-content" class="panel area-content" aria-live="polite"></div>
+      </section>
+    </main>
+  </div>
+</body>
+</html>
