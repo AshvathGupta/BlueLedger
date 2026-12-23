@@ -91,6 +91,20 @@ class HostedAppTests(unittest.TestCase):
         with self.get("/login") as response:
             self.assertIn("no-store", response.headers["Cache-Control"])
 
+    def test_external_links_can_open_sign_in_but_not_apis(self):
+        navigation = {"Sec-Fetch-Site": "cross-site", "Sec-Fetch-Mode": "navigate",
+                      "Sec-Fetch-Dest": "document"}
+        response = self.get("/", headers=navigation)
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(response.location, "/login")
+        with self.get("/login", headers=navigation) as page:
+            self.assertEqual(page.status_code, 200)
+        self.assertEqual(self.get("/health", headers=navigation).status_code, 403)
+        iframe = {**navigation, "Sec-Fetch-Dest": "iframe"}
+        self.assertEqual(self.get("/login", headers=iframe).status_code, 403)
+        self.assertEqual(self.post("/login", {"username": "alice", "password": "correct"},
+                                   headers={**navigation, "Origin": self.origin}).status_code, 403)
+
     def test_invalid_login_and_rate_limit(self):
         body = {"username": "alice", "password": "wrong"}
         for _ in range(8):

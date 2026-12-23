@@ -89,7 +89,13 @@ def create_app(config=None, store=None, client_factory=StudentVue):
         if not origin or request.host.lower() != urlsplit(origin).netloc.lower():
             return jsonify(error="This application origin is not configured."), 400
         if request.headers.get("Sec-Fetch-Site") == "cross-site":
-            return jsonify(error="Cross-site requests are not allowed."), 403
+            # Allow people to open the site from links in other apps.
+            top_level_visit = (request.method in ("GET", "HEAD")
+                               and request.path in ("/", "/login")
+                               and request.headers.get("Sec-Fetch-Mode") == "navigate"
+                               and request.headers.get("Sec-Fetch-Dest") == "document")
+            if not top_level_visit:
+                return jsonify(error="Cross-site requests are not allowed."), 403
         if request.method == "POST":
             if request.headers.get("Origin") != origin:
                 return jsonify(error="Invalid request origin."), 403
