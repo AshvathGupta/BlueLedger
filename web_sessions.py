@@ -180,11 +180,29 @@ class Sessions:
     def create(self, client, remember):
         sid = secrets.token_urlsafe(32)
         ttl = 30 * 86400 if remember else 12 * 3600
-        record = {"origin": self.origin, "access": client.access_token,
+        history = getattr(client, "course_history", {})
+        record = {"origin": self.origin, "access": client.access_token, "gpas": history.get("gpas", []),
                   "refresh": client.refresh_token, "history_key": client.history_key,
                   "expires": int(time.time()) + ttl}
-        self.store.write(self.session_key(sid), self.seal(record), ttl)
+        key = self.session_key(sid)
+        self.store.write(key, self.seal(record), ttl)
+        # Keep the full history out of the token record read on every gradebook request.
+        try:
+            if history and not self.store.write_history(key, key + ":courses", self.seal(history), ttl):
+                raise StoreError()
+        except StoreError:
+            self.revoke(sid)
+            raise
         return sid, ttl
+
+    def course_history(self, sid):
+        record = self.load(sid)
+        if not record:
+            raise AuthenticationError("Sign in to view course history.")
+        history = self.unseal(self.store.read(self.session_key(sid) + ":courses"))
+        if not history:
+            history = {"gpas": record.get("gpas", []), "terms": [], "calculations": []}
+        return history
 
     def load(self, sid):
         key = self.session_key(sid)
@@ -240,6 +258,7 @@ class SessionStudentVue(StudentVue):
         self.sessions, self.sid, self.record = sessions, sid, record
         self.access_token, self.refresh_token = record["access"], record.get("refresh")
         self.history_key = record.get("history_key")
+        self.gpas = record.get("gpas", [])
 
     def _refresh(self):
         key = self.sessions.session_key(self.sid) + ":refresh"

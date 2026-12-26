@@ -4,6 +4,8 @@ import base64
 import hashlib
 import json
 import os
+import socket
+import ssl
 from pathlib import Path
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlsplit
@@ -89,8 +91,19 @@ class StudentVue:
             if exc.code in (401, 403):
                 raise AuthenticationError("StudentVUE rejected the login or session.") from None
             raise VueError(f"District returned HTTP {exc.code}. Check the portal URL and district API support.") from None
-        except (URLError, TimeoutError, OSError):
-            raise VueError("Could not reach the district portal. Check the URL and connection.") from None
+        except (URLError, TimeoutError, OSError) as exc:
+            reason = getattr(exc, "reason", exc)
+            if isinstance(reason, socket.gaierror):
+                detail = "DNS lookup failed. Check the configured district URL."
+            elif isinstance(reason, ssl.SSLError):
+                detail = "TLS connection failed. Check the district URL or contact its support."
+            elif isinstance(reason, TimeoutError):
+                detail = "The connection timed out. Try again later."
+            elif isinstance(reason, (ConnectionResetError, ConnectionAbortedError)):
+                detail = "The connection was reset. Check the district URL and hosted access."
+            else:
+                detail = "Check the district URL and connection."
+            raise VueError("Could not reach the district portal. " + detail) from None
         except (ValueError, UnicodeError):
             raise VueError("District did not return the expected StudentVUE JSON response.") from None
 

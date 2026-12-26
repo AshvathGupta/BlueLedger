@@ -25,29 +25,29 @@
       </svg>
       <span>BlueLedger</span>
     </div>
+    <nav id="area-nav" class="area-nav" aria-label="Student tools">
+      <button type="button" data-area="grades" aria-current="page"><svg class="nav-icon" aria-hidden="true"><use href="#icon-grades"/></svg>Grades</button>
+      <button type="button" data-area="history" aria-label="Course history"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2.4 7M3 5v6h6m3-4v5l3 2"/></svg>History</button>
+      <button type="button" data-area="schedule"><svg class="nav-icon" aria-hidden="true"><use href="#icon-schedule"/></svg>Schedule</button>
+      <details id="tools">
+        <summary>More <i class="select-chevron"></i></summary>
+        <div class="tools-menu">
+        <button type="button" data-area="attendance"><svg class="nav-icon" aria-hidden="true"><use href="#icon-attendance"/></svg>Attendance</button>
+        <button type="button" data-area="documents"><svg class="nav-icon" aria-hidden="true"><use href="#icon-documents"/></svg>Documents</button>
+        <button type="button" data-area="mail"><svg class="nav-icon" aria-hidden="true"><use href="#icon-mail"/></svg>Mail</button>
+        <button type="button" data-area="student"><svg class="nav-icon" aria-hidden="true"><use href="#icon-student"/></svg>Student info</button>
+        </div>
+      </details>
+    </nav>
     <div class="top-actions">
-      <span id="connection" class="connection">StudentVUE</span>
-      <button id="refresh" class="button secondary" hidden>
+      <span id="connection" class="connection sr-only">StudentVUE</span>
+      <button id="refresh" class="button secondary" aria-label="Refresh" title="Refresh" hidden>
         <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M16 8a6 6 0 0 0-10-3L4 7m0-4v4h4m-4 5a6 6 0 0 0 10 3l2-2m0 4v-4h-4"/></svg>
-        Refresh
       </button>
       <button id="signout" class="button secondary" type="button" hidden>Sign out</button>
     </div>
   </header>
   <div class="app-layout">
-    <aside class="sidebar" aria-label="App navigation">
-      <div class="side-label">Workspace</div>
-      <nav id="area-nav" class="area-nav" aria-label="Student tools">
-        <button type="button" data-area="grades" aria-current="page"><svg class="nav-icon" aria-hidden="true"><use href="#icon-grades"/></svg>Grades</button>
-        <button type="button" data-area="schedule"><svg class="nav-icon" aria-hidden="true"><use href="#icon-schedule"/></svg>Schedule</button>
-        <button type="button" data-area="attendance"><svg class="nav-icon" aria-hidden="true"><use href="#icon-attendance"/></svg>Attendance</button>
-        <button type="button" data-area="documents"><svg class="nav-icon" aria-hidden="true"><use href="#icon-documents"/></svg>Documents</button>
-        <button type="button" data-area="mail"><svg class="nav-icon" aria-hidden="true"><use href="#icon-mail"/></svg>Mail</button>
-        <button type="button" data-area="student"><svg class="nav-icon" aria-hidden="true"><use href="#icon-student"/></svg>Student info</button>
-      </nav>
-      <div class="side-label semester-label">Semesters</div>
-      <nav id="period-nav" aria-label="Select a reporting period"></nav>
-    </aside>
     <main class="workspace">
       <div id="notice" class="notice" role="status">
         <span id="notice-text">Connecting to StudentVUE…</span>
@@ -57,20 +57,29 @@
       <div id="dashboard" hidden>
         <div class="page-heading">
           <div>
-            <div id="breadcrumb" class="breadcrumb"></div>
             <h1 id="period-title">Grades</h1>
             <p id="period-dates" class="muted"></p>
           </div>
+          <nav id="period-nav" aria-label="Semester"></nav>
         </div>
-        <section class="panel overview-panel" aria-labelledby="overview-title">
-          <div class="section-head"><div><h2 id="overview-title">Semester grades</h2><p class="muted">Select a grade to explore its assignments.</p></div></div>
+        <div class="overview-grid">
+        <section class="panel overview-panel" aria-label="Grades by class">
           <div class="table-wrap">
             <table class="overview-table"><thead id="overview-head"></thead><tbody id="overview-body"></tbody></table>
           </div>
         </section>
+        <section class="panel gpa-card" aria-labelledby="gpa-heading">
+          <div class="gpa-head"><h2 id="gpa-heading">StudentVUE GPA</h2>
+            <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m2 9 10-5 10 5-10 5zM6 11v6q6 5 12 0v-6m4-2v7"/></svg>
+          </div>
+          <div id="gpa-values" aria-live="polite"></div>
+          <p id="gpa-date" class="muted"></p>
+          <button id="open-gpa" class="button secondary" type="button">Course history <span aria-hidden="true">→</span></button>
+        </section>
+        </div>
         <div class="detail-heading">
-          <div><div id="detail-period" class="breadcrumb"></div><h2>Class analysis</h2></div>
-          <div class="course-picker"><label for="course-select">Class</label><select id="course-select"></select></div>
+          <h2>Class details</h2>
+          <div class="course-picker"><label for="course-select" class="sr-only">Class</label><select id="course-select"></select></div>
         </div>
         <nav id="analysis-periods" class="analysis-periods" aria-label="Choose quarter or semester classes"></nav>
         <section class="weights panel" aria-labelledby="weights-title">
@@ -84,11 +93,11 @@
         <div class="analysis-grid">
           <section class="panel chart-panel" aria-labelledby="chart-title">
             <div class="section-head">
-              <div><h2 id="chart-title">Grade history</h2><p class="muted">Changes over time for this period</p></div>
+              <div><h2 id="chart-title">Grade history</h2></div>
             </div>
             <div id="chart" class="chart"></div>
             <div class="chart-key"><span><i class="key-line"></i> Due-date estimate</span><span><i class="key-dot"></i> Saved grade</span></div>
-            <p class="footnote">Estimate dots show assignment categories on each due date. Saved grades are recorded when you refresh.</p>
+
           </section>
           <section class="panel whatif" aria-labelledby="whatif-title">
             <details class="whatif-disclosure">
@@ -138,7 +147,7 @@
               <select id="category-filter"><option value="">All categories</option></select>
             </div>
           </div>
-          <p class="footnote">Open Try score on multiple assignments. Each slider updates the combined projection automatically.</p>
+
           <div class="table-wrap">
             <table>
               <thead><tr><th scope="col">Assignment</th><th scope="col">Category</th><th scope="col">Due date</th><th scope="col">Score</th><th scope="col">Est. weight</th><th scope="col">What-if</th></tr></thead>

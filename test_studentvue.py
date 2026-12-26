@@ -47,6 +47,19 @@ class ClientTests(unittest.TestCase):
         with self.assertRaises(AuthenticationError):
             client.grades()
 
+    def test_network_errors_do_not_report_bad_credentials(self):
+        import socket
+        import ssl
+        from urllib.error import URLError
+        client = StudentVue("https://portal.example.org")
+        cases = [(socket.gaierror(), "DNS"), (ssl.SSLError(), "TLS"),
+                 (TimeoutError(), "timed out"), (ConnectionResetError(), "reset")]
+        for reason, message in cases:
+            with self.subTest(message=message):
+                with patch.object(client.opener, "open", side_effect=URLError(reason)):
+                    with self.assertRaisesRegex(VueError, message):
+                        client.login("test-user", "test-password")
+
     def test_refresh_then_retry(self):
         client = StudentVue("https://portal.example.org")
         client.access_token, client.refresh_token = "old", "refresh"

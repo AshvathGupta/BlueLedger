@@ -17,34 +17,9 @@
       </svg>
       <span>BlueLedger</span>
     </div>
-    <span class="login-header-label">Student workspace</span>
   </header>
   <main class="login-main">
     <div class="login-layout">
-      <section class="login-intro" aria-labelledby="intro-title">
-        <div class="login-kicker"><span></span> Your grade workspace</div>
-        <h1 id="intro-title">A clearer view<br>of your grades.</h1>
-        <p>Explore quarters, semesters, assignments, and what-if scores in one place.</p>
-        <svg class="login-art" viewBox="0 0 480 190" fill="none" aria-hidden="true">
-          <defs>
-            <linearGradient id="wave" x1="0" y1="0" x2="480" y2="0" gradientUnits="userSpaceOnUse">
-              <stop stop-color="#3e70b5" stop-opacity=".15"/>
-              <stop offset=".55" stop-color="#87bcff"/>
-              <stop offset="1" stop-color="#477abf" stop-opacity=".3"/>
-            </linearGradient>
-          </defs>
-          <g stroke="url(#wave)" stroke-width="1.2">
-            <path d="M0 145C75 145 91 55 175 69S292 156 365 78 442 23 480 32"/>
-            <path d="M0 152C75 152 91 62 175 76S292 163 365 85 442 30 480 39"/>
-            <path d="M0 159C75 159 91 69 175 83S292 170 365 92 442 37 480 46"/>
-            <path d="M0 166C75 166 91 76 175 90S292 177 365 99 442 44 480 53"/>
-            <path d="M0 173C75 173 91 83 175 97S292 184 365 106 442 51 480 60"/>
-            <path d="M0 180C75 180 91 90 175 104S292 191 365 113 442 58 480 67"/>
-          </g>
-          <circle cx="175" cy="69" r="5" fill="#a9d1ff" stroke="#467dbf" stroke-width="3"/>
-          <circle cx="365" cy="78" r="5" fill="#a9d1ff" stroke="#467dbf" stroke-width="3"/>
-        </svg>
-      </section>
       <section class="login-card" aria-labelledby="login-title">
         <div class="login-card-heading">
           <div class="login-icon" aria-hidden="true">
@@ -54,7 +29,7 @@
             </svg>
           </div>
           <h2 id="login-title">Sign in to StudentVUE</h2>
-          <p>Use your district StudentVUE account to continue.</p>
+          <p>Use your school username and password.</p>
         </div>
         <form id="login-form" method="post" action="/login">
           <label for="username">Username</label>
@@ -68,7 +43,7 @@
           <p id="login-error" class="login-error" role="alert" hidden></p>
           <button class="button primary login-submit" type="submit">Sign in</button>
         </form>
-        <p class="login-privacy">Your login is sent to your district through BlueLedger. Your password is not saved. Encrypted session tokens keep you signed in.</p>
+        <p class="login-privacy">BlueLedger signs in to your district’s gradebook and Course History. Your password is never saved.</p>
       </section>
     </div>
   </main>

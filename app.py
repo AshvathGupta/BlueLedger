@@ -10,6 +10,7 @@ from urllib.parse import urlsplit
 from cryptography.fernet import Fernet
 from flask import Flask, jsonify, redirect, request, send_file, send_from_directory
 
+from course_history import read_course_history
 from dashboard import dashboard_data
 from student_tools import student_area
 from studentvue import AuthenticationError, StudentVue, VueError, load_config, validate_origin
@@ -181,6 +182,7 @@ def create_app(config=None, store=None, client_factory=StudentVue):
             return response
         client = client_factory(manager.origin)
         client.login(username, password)
+        client.course_history = read_course_history(client.origin, username, password)
         new_sid, ttl = manager.create(client, remember)
         try:
             manager.revoke(sid())
@@ -204,10 +206,16 @@ def create_app(config=None, store=None, client_factory=StudentVue):
 
     @app.get("/dashboard-periods")
     def dashboard_periods():
-        book = current_client()._gradebook("")
+        client = current_client()
+        book = client._gradebook("")
         indices = list(dict.fromkeys(str(p["index"]) for p in book.get("reportingPeriods") or []
                                      if isinstance(p, dict) and str(p.get("index", "")).isdigit()))
-        return jsonify(periods=indices or [""])
+        return jsonify(periods=indices or [""], gpas=client.gpas)
+
+    @app.get("/course-history")
+    def course_history():
+        manager = require_sessions()
+        return jsonify(manager.course_history(sid()))
 
     @app.get("/dashboard-data")
     @app.get("/grades")

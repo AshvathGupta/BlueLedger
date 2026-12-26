@@ -2,6 +2,16 @@
 
 BlueLedger is a StudentVUE grade dashboard with a hosted sign-in page and a local development option. Use Python 3.10 or newer.
 
+## Course history and GPA
+
+Open **History** from the navigation bar or **Course history** on the GPA card. Search by course, school or code and filter by grade level. Each entry keeps its original term, school, mark and attempted and earned credits. A class can appear in more than one term.
+
+When you sign in, BlueLedger reads the same district’s StudentVUE Course History page. The GPA values and dates come directly from the district. If StudentVUE provides GPA calculation rows, each GPA tab shows the included courses, credit weight and bonus as reported. Inclusion in a GPA does not necessarily earn extra points.
+
+For Poudre, when the weighted calculation is missing, BlueLedger reads the **Unofficial High School Transcript** in memory. **Weighted courses** uses the transcript's AP, IB and PS (post-secondary) markers on completed courses. The app checks the transcript's grading scale, matches the courses to history by grade, term, title, mark and credits, and verifies that the result agrees with both reported GPAs at their displayed precision. This is a cross-check. The transcript lists program codes rather than itemized bonuses. Unsupported layouts, unmatched records or inconsistent totals leave weighting unavailable. BlueLedger discards the PDF and never estimates weighting from titles.
+
+The web portal cookies and HTML are discarded after the read. BlueLedger keeps the selected course records and reported GPA data encrypted until sign-out or session expiry. Sign back in to refresh these records. Gradebook access also works if Course History is unavailable.
+
 ## Host on Vercel
 
 The hosted entry point is `app.py`. Vercel detects the Flask app and installs `requirements.txt`. The older `server.py` is for local testing only.
@@ -71,7 +81,7 @@ python server.py
 
 Open [BlueLedger](http://127.0.0.1:8766/) in your browser. If needed, click **Log in to StudentVUE** to use your local `.env` credentials. Select a semester, quarter, and class to view grades, category weights, assignments, and what-if calculations. **Refresh** fetches the latest data.
 
-The sidebar also opens the class schedule, attendance totals and events, school documents, available school messages, and student information. The target grade calculator estimates the score needed on a selected assignment. These workflows are inspired by [GradeCompass](https://gradecompass.org/), an independent project. BlueLedger is unaffiliated with GradeCompass and Edupoint.
+The top navigation also opens the class schedule, attendance totals and events, school documents, available school messages, and student information. The target grade calculator estimates the score needed on a selected assignment. These workflows are inspired by [GradeCompass](https://gradecompass.org/), an independent project. BlueLedger is unaffiliated with GradeCompass and Edupoint.
 
 The Mail view shows messages included in the district's school-message listing. Some districts do not expose message bodies or document downloads through the mobile API. Set `BLUELEDGER_PORT` to use another local port.
 

@@ -28,10 +28,16 @@ let assignmentEdits = new Map(), openEditors = new Set(), contextKey = null;
 let activeArea = "grades", areaRequest = 0, hostedMode = false;
 const simulationContexts = new Map();
 const selectWidgets = new WeakMap();
+let activeSelect = null;
+if (typeof document.addEventListener === "function") {
+  document.addEventListener("pointerdown", event => {
+    if (activeSelect && !activeSelect.shell.contains(event.target)) activeSelect.close();
+  });
+}
 
 // Move the light across floating controls as the pointer moves.
 if (typeof document.addEventListener === "function") {
-  const glassSelector = ".topbar, .sidebar, .area-nav button, .period-button, .analysis-period, .button, .select-trigger, .grade-link";
+  const glassSelector = ".topbar, .gpa-card, .overview-panel, .area-nav button, .period-button, .analysis-period, .button, .select-trigger, .grade-link";
   let glassSurface = null, glassFrame = 0, glassPoint = null;
   const clearGlass = () => {
     if (glassSurface) {
@@ -83,8 +89,14 @@ function enhanceSelect(select, label, colored = false) {
     shell.append(trigger, menu);
     select.after(shell);
     select.hidden = true;
-    const close = () => { menu.hidden = true; trigger.setAttribute("aria-expanded", "false"); };
+    const close = () => {
+      if (activeSelect === widget) activeSelect = null;
+      menu.hidden = true;
+      trigger.setAttribute("aria-expanded", "false");
+    };
     const open = () => {
+      activeSelect?.close();
+      activeSelect = widget;
       menu.hidden = false; trigger.setAttribute("aria-expanded", "true");
       (menu.querySelector('[aria-selected="true"]') || menu.querySelector("button"))?.focus();
     };
@@ -103,7 +115,6 @@ function enhanceSelect(select, label, colored = false) {
       }
     });
     shell.addEventListener("focusout", event => { if (!shell.contains(event.relatedTarget)) close(); });
-    document.addEventListener("pointerdown", event => { if (!shell.contains(event.target)) close(); });
     widget = { shell, trigger, menu, close };
     selectWidgets.set(select, widget);
   }
@@ -114,7 +125,9 @@ function enhanceSelect(select, label, colored = false) {
     fragment.append(el("span", text));
     return fragment;
   };
-  trigger.replaceChildren(optionContent(select.selectedOptions[0]?.textContent || "Select", select.value));
+  const selectedText = select.selectedOptions[0]?.textContent || "Select";
+  trigger.setAttribute("aria-label", label + ", " + selectedText);
+  trigger.replaceChildren(optionContent(selectedText, select.value));
   trigger.disabled = select.disabled || !select.options.length;
   trigger.append(el("i", null, "select-chevron"));
   menu.replaceChildren();
@@ -122,6 +135,7 @@ function enhanceSelect(select, label, colored = false) {
     const button = el("button", null, "select-option");
     button.type = "button";
     button.setAttribute("role", "option");
+    button.tabIndex = -1;
     button.setAttribute("aria-selected", String(option.selected));
     button.append(optionContent(option.textContent, option.value));
     button.addEventListener("click", () => {
@@ -132,6 +146,7 @@ function enhanceSelect(select, label, colored = false) {
     });
     menu.append(button);
   }
+  return widget.shell;
 }
 
 async function request(path, options) {
@@ -182,6 +197,7 @@ function semesterOf(p) {
 }
 function semesterPeriods() {
   const s = semesterOf(period());
+  if (!s) return [period()];
   return data.periods.filter(p => semesterOf(p) === s && quarterNumber(p))
     .concat(data.periods.filter(p => Number(semesterNumber(p)) === s));
 }
@@ -189,10 +205,12 @@ function semesterPeriods() {
 function renderNav() {
   const nav = $("#period-nav");
   nav.replaceChildren();
-  for (const p of data.periods.filter(semesterNumber)) {
+  const choices = data.periods.filter(p => semesterNumber(p) || !semesterOf(p) ||
+    !data.periods.some(other => semesterNumber(other) && semesterOf(other) === semesterOf(p)));
+  for (const p of choices) {
     const button = el("button", p.label, "period-button");
     button.type = "button";
-    if (semesterOf(p) === semesterOf(period())) button.setAttribute("aria-current", "page");
+    if (p.index === periodId || (semesterNumber(p) && semesterOf(p) === semesterOf(period()))) button.setAttribute("aria-current", "page");
     button.addEventListener("click", () => { periodId = p.index; showArea("grades"); renderPeriod(); });
     nav.append(button);
   }
@@ -205,9 +223,9 @@ function renderPeriod() {
   const p = period(), s = semesterOf(p);
   const sem = data.periods.find(item => Number(semesterNumber(item)) === s);
   $("#period-title").textContent = sem?.label || p.label;
-  $("#breadcrumb").textContent = "Grade overview";
+
   $("#period-dates").textContent = sem?.start && sem?.end ? dateLabel(sem.start) + " – " + dateLabel(sem.end) : "";
-  $("#detail-period").textContent = p.label;
+
   renderAnalysisPeriods();
   const list = courses();
   if (!list.some(c => c.id === courseId)) {
@@ -228,7 +246,7 @@ function renderPeriod() {
 
 function renderAnalysisPeriods() {
   const nav = $("#analysis-periods");
-  nav.replaceChildren(el("span", "Classes for", "period-prompt"));
+  nav.replaceChildren();
   for (const p of semesterPeriods()) {
     const button = el("button", p.label, "analysis-period");
     button.type = "button";
@@ -257,7 +275,11 @@ function renderOverview() {
   head.replaceChildren(); body.replaceChildren();
   const header = el("tr");
   header.append(el("th", "Class"));
-  for (const p of periods) header.append(el("th", p.label));
+  for (const p of periods) {
+    const th = el("th", quarterNumber(p) ? "Q" + quarterNumber(p) : semesterNumber(p) ? "S" + semesterNumber(p) : p.label);
+    th.title = p.label;
+    header.append(th);
+  }
   head.append(header);
   const candidates = data.classes.filter(c => periods.some(p => c.grades[p.index] != null));
   const counts = new Map();
@@ -286,7 +308,7 @@ function renderOverview() {
       const value = grade && String(grade.grade || "").toUpperCase() !== "N/A" ? num(grade.score) : null;
       if (!c) cell.textContent = "—";
       else {
-        const button = el("button", pct(value), "grade-link" + (value == null ? " ungraded" : ""));
+        const button = el("button", value == null && /^[ABCDF][+-]?$/i.test(grade.grade) ? grade.grade : pct(value), "grade-link" + (value == null ? " ungraded" : ""));
         button.type = "button";
         button.setAttribute("aria-label", group.name + ", " + p.label + ", " +
           (value == null ? "No grade" : pct(value)) + ". View analysis");
@@ -774,6 +796,7 @@ function renderAssignments() {
 function renderCourse() {
   activateSimulation();
   renderOverview();
+  renderGpa();
   renderWeights();
   renderChart();
   const categories = details().categories;
@@ -807,8 +830,24 @@ $("#target-assignment").addEventListener("change", () => {
   renderTarget();
 });
 
+function renderGpa() {
+  const root = $("#gpa-values"), date = $("#gpa-date");
+  root.replaceChildren();
+  const values = data.gpas || [];
+  const sameDate = values.length && values.every(g => g.date && g.date === values[0].date);
+  for (const g of values) {
+    const row = el("div", null, "reported-gpa");
+    row.append(el("span", g.label), el("strong", g.score));
+    if (!sameDate && g.date) row.append(el("small", g.date));
+    root.append(row);
+  }
+  if (!values.length) root.append(el("p", "GPA unavailable", "gpa-missing"));
+  date.textContent = !values.length ? "Sign out and back in to check Course History." :
+    (sameDate ? "Reported " + values[0].date + " · " : "") + "Updates at sign-in";
+}
+
 async function hostedDashboard() {
-  const { periods } = await request("/dashboard-periods");
+  const { periods, gpas } = await request("/dashboard-periods");
   const results = new Array(periods.length);
   let next = 0;
   async function worker() {
@@ -818,7 +857,7 @@ async function hostedDashboard() {
     }
   }
   await Promise.all(Array.from({ length: Math.min(3, periods.length) }, worker));
-  const merged = { periods: [], classes: [] }, classes = new Map();
+  const merged = { periods: [], classes: [], gpas }, classes = new Map();
   for (const result of results) {
     for (const period of result.periods) {
       if (!merged.periods.some(p => p.index === period.index)) merged.periods.push(period);
@@ -870,7 +909,7 @@ async function loadDashboard(refresh = false) {
       periodId = (quarters[0] || data.periods[0]).index;
     }
     $("#dashboard").hidden = activeArea !== "grades";
-    $("#refresh").hidden = false;
+    $("#refresh").hidden = activeArea === "history";
     $("#connection").textContent = "StudentVUE connected";
     $("#connection").classList.add("online");
     notice("");
@@ -917,6 +956,7 @@ $("#whatif-form").addEventListener("submit", event => {
   renderScenario();
 });
 const areaInfo = {
+  history: ["Course history", "StudentVUE records from your last sign-in."],
   schedule: ["Schedule", "Classes and rooms by term."],
   attendance: ["Attendance", "Attendance events and totals by period."],
   documents: ["Documents", "Report cards, transcripts, and other school documents."],
@@ -927,6 +967,7 @@ const areaInfo = {
 function showArea(area) {
   if (area !== "grades" && !areaInfo[area]) return;
   activeArea = area;
+  $("#refresh").hidden = area === "history" || !data;
   areaRequest++;
   $("#dashboard").hidden = area !== "grades" || !data;
   $("#area-view").hidden = area === "grades";
@@ -957,10 +998,160 @@ function areaTable(headers, rows) {
   return wrap;
 }
 
+function gradeLabel(value) {
+  const grade = String(value ?? "").trim();
+  if (/^(K|KG|0|00)$/i.test(grade)) return "Kindergarten";
+  if (/^(PK|Pre-K)$/i.test(grade)) return "Pre-K";
+  if (!/^\d{1,2}$/.test(grade)) return grade || "Grade unavailable";
+  const n = Number(grade);
+  const suffix = n >= 11 && n <= 13 ? "th" : ({1:"st", 2:"nd", 3:"rd"}[n % 10] || "th");
+  return n + suffix + " grade";
+}
+
+function renderHistory(root, record) {
+  const terms = [...(record.terms || [])].sort((a, b) =>
+    (Number(b.grade) || 0) - (Number(a.grade) || 0) ||
+    b.year.localeCompare(a.year, undefined, { numeric: true }) || Number(b.order) - Number(a.order));
+  const summaries = el("div", null, "history-summary");
+  for (const g of record.gpas || []) {
+    const item = el("div");
+    item.append(el("span", g.label), el("strong", g.score));
+    if (g.date) item.append(el("small", g.date));
+    summaries.append(item);
+  }
+  if (summaries.children.length) root.append(summaries);
+  if (!terms.length) {
+    root.append(el("p", "No course records were available at sign-in. Sign out and back in to load them.", "muted"));
+    return;
+  }
+  const calculations = record.calculations || [];
+  const weighted = calculations.find(group => /\bweighted\b/i.test(group.label));
+  const programs = { AP: "AP", PS: "Post-secondary", IB: "IB" };
+  const program = c => record.transcriptMatched && programs[c.weightCode];
+  const allCourses = terms.flatMap(t => t.courses);
+  const weightedCourses = allCourses.filter(program);
+  const weightedCredits = weightedCourses.reduce((sum, c) => sum + num(c.earned), 0);
+  const completedCredits = allCourses.reduce((sum, c) =>
+    c.level === "High School" && c.mark && num(c.earned) > 0 ? sum + num(c.earned) : sum, 0);
+  const views = el("div", null, "history-tabs");
+  views.setAttribute("role", "group");
+  views.setAttribute("aria-label", "Course lists");
+  const tools = el("div", null, "history-filters");
+  const search = el("input");
+  search.type = "search";
+  search.placeholder = "Search classes or codes";
+  search.setAttribute("aria-label", search.placeholder);
+  const grade = el("select");
+  grade.setAttribute("aria-label", "Grade level");
+  grade.append(new Option("All grades", ""));
+  for (const label of new Set(terms.map(t => gradeLabel(t.grade)))) grade.append(new Option(label, label));
+  const counter = el("span", "", "muted");
+  counter.setAttribute("role", "status");
+  tools.append(search, grade, counter);
+  const gradeMenu = enhanceSelect(grade, "Grade level");
+  const note = el("p", null, "history-note");
+  const list = el("div", null, "history-list");
+  root.append(views, note, tools, list);
+  let selected = "all";
+  const buttons = new Map();
+  function addView(label, value) {
+    const button = el("button", label, "analysis-period");
+    button.type = "button";
+    button.addEventListener("click", () => {
+      if (value !== selected) search.value = "";
+      selected = value;
+      update();
+    });
+    views.append(button);
+    buttons.set(value, button);
+  }
+  addView("All courses · " + allCourses.length, "all");
+  if (weightedCourses.length) addView("Weighted courses · " + weightedCourses.length, "weighted");
+  for (const group of calculations) addView(group.label, group);
+  function update() {
+    for (const [key, button] of buttons) button.setAttribute("aria-pressed", String(key === selected));
+    const query = search.value.trim().toLowerCase();
+    const matches = (...fields) => fields.join(" ").toLowerCase().includes(query);
+    list.replaceChildren();
+    note.hidden = false;
+    gradeMenu.hidden = typeof selected === "object";
+    if (typeof selected === "object") {
+      const rows = selected.rows.filter(c => matches(c.title, c.term));
+      note.textContent = "StudentVUE includes these courses in " + selected.label +
+        ". Credit weight and GPA bonus are separate fields. A dash means the field was blank.";
+      counter.textContent = rows.length + " records";
+      if (rows.length) list.append(areaTable(
+        ["Course", "Term", "Mark", "Mark points", "Credit weight", "Quality points", "GPA bonus"],
+        rows.map(c => [c.title, c.term, c.mark, c.markPoints, c.creditWeight, c.points, c.bonus])));
+    } else {
+      if (record.transcriptMatched && weightedCourses.length) {
+        note.textContent = fmt(weightedCredits) + " of " + fmt(completedCredits) +
+          " completed credits carry extra weight. Adding one grade point per credit for the programs marked on your transcript matches both StudentVUE GPAs.";
+      } else if (record.transcriptMatched) {
+        note.textContent = "No completed courses with extra weight appeared on your transcript.";
+      } else if (!weighted) {
+        note.textContent = "Course weighting couldn’t be verified from StudentVUE. Your reported GPAs are unchanged.";
+      } else {
+        note.textContent = "Choose “" + weighted.label + "” to see the courses StudentVUE counted.";
+      }
+      let shown = 0;
+      for (const term of terms) {
+        const level = gradeLabel(term.grade);
+        if (grade.value && grade.value !== level) continue;
+        const courses = term.courses.filter(c => matches(c.title, c.id, term.school) &&
+          (selected !== "weighted" || program(c)));
+        if (!courses.length) continue;
+        shown += courses.length;
+        const section = el("section", null, "history-term");
+        const heading = el("div", null, "history-heading");
+        const period = { YR: "Full year", SS: "Summer", S1: "Semester 1", S2: "Semester 2",
+          Q1: "Quarter 1", Q2: "Quarter 2", Q3: "Quarter 3", Q4: "Quarter 4" }[term.name] || term.name;
+        heading.append(el("h2", [level, period].filter(Boolean).join(" · ")), el("span", term.school));
+        const table = el("table"), body = el("tbody"), head = el("thead"), header = el("tr");
+        for (const name of ["Course", "Mark", "Attempted", "Earned"]) header.append(el("th", name));
+        head.append(header);
+        for (const c of courses) {
+          const tr = el("tr"), title = el("th", c.title);
+          title.scope = "row";
+          if (program(c)) title.append(el("span", program(c) + " · Weighted", "bonus-flag"));
+          title.append(el("small", [c.id, c.level].filter(Boolean).join(" · ")));
+          tr.append(title, el("td", c.mark || "—"), el("td", c.attempted || "—"), el("td", c.earned || "—"));
+          body.append(tr);
+        }
+        table.append(head, body);
+        section.append(heading, table);
+        list.append(section);
+      }
+      counter.textContent = shown + (shown === 1 ? " course entry" : " course entries");
+    }
+    if (!list.children.length) {
+      const clear = el("button", "Clear filters", "button secondary");
+      clear.type = "button";
+      clear.addEventListener("click", () => {
+        grade.value = "";
+        search.value = "";
+        enhanceSelect(grade, "Grade level");
+        update();
+        search.focus();
+      });
+      const empty = el("div", null, "history-empty");
+      empty.append(el("p", "No matching courses.", "muted"), clear);
+      list.append(empty);
+    }
+  }
+  search.addEventListener("input", update);
+  grade.addEventListener("change", () => {
+    enhanceSelect(grade, "Grade level");
+    update();
+  });
+  update();
+}
+
 function renderArea(area, result) {
   const root = $("#area-content");
   root.replaceChildren();
   const empty = text => root.append(el("p", text, "muted"));
+  if (area === "history") return renderHistory(root, result);
   if (area === "attendance") {
     const totals = el("div", null, "area-stats");
     for (const [name, count] of Object.entries(result.totals || {})) {
@@ -1031,7 +1222,7 @@ async function loadArea(area) {
   root.replaceChildren(el("p", "Loading from StudentVUE…", "muted"));
   $("#area-refresh").disabled = true;
   try {
-    const result = await request("/area?name=" + encodeURIComponent(area));
+    const result = await request(area === "history" ? "/course-history" : "/area?name=" + encodeURIComponent(area));
     if (id === areaRequest) renderArea(area, result);
   } catch (error) {
     if (id === areaRequest) {
@@ -1043,10 +1234,27 @@ async function loadArea(area) {
   }
 }
 
+$("#open-gpa").addEventListener("click", () => {
+  showArea("history");
+  $("#area-title").setAttribute("tabindex", "-1");
+  $("#area-title").focus();
+  window.scrollTo(0, 0);
+});
 $("#area-nav").addEventListener("click", event => {
   const button = event.target.closest("[data-area]");
-  if (button) showArea(button.dataset.area);
+  if (button) { $("#tools").open = false; showArea(button.dataset.area); }
 });
+if (typeof document.addEventListener === "function") {
+  document.addEventListener("click", event => {
+    if (!event.target.closest("#tools")) $("#tools").open = false;
+  });
+  document.addEventListener("keydown", event => {
+    if (event.key === "Escape" && $("#tools").open) {
+      $("#tools").open = false;
+      $("#tools summary").focus();
+    }
+  });
+}
 $("#area-refresh").addEventListener("click", () => { if (activeArea !== "grades") loadArea(activeArea); });
 $("#refresh").addEventListener("click", () => activeArea === "grades" ? loadDashboard(true) : loadArea(activeArea));
 $("#retry").addEventListener("click", () => start());

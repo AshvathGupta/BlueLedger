@@ -10,6 +10,7 @@ from pathlib import Path
 from threading import Lock, Thread
 from urllib.parse import parse_qs, urlsplit
 
+from course_history import read_course_history
 from dashboard import attach_history, dashboard_data, record_history
 from studentvue import AuthenticationError, StudentVue, VueError, load_config
 from student_tools import student_area
@@ -47,6 +48,7 @@ class Handler(BaseHTTPRequestHandler):
                 if getattr(client, "history_key", None):
                     record_history(data, client.history_key)
                     attach_history(data, client.history_key)
+                data["gpas"] = getattr(client, "course_history", {}).get("gpas", [])
                 result = {"state": "ready", "data": data}
             except VueError as exc:
                 result = {"state": "error", "error": str(exc)}
@@ -106,6 +108,12 @@ class Handler(BaseHTTPRequestHandler):
             self.send_asset("dashboard.css", "text/css; charset=utf-8")
         elif url.path == "/health":
             self.send_json(200, {"status": "ok", "logged_in": self.client is not None, "app": "blueledger-v2"})
+        elif url.path == "/course-history":
+            with self.session_lock:
+                if self.client is None:
+                    self.send_json(401, {"error": "Sign in to view course history."})
+                else:
+                    self.send_json(200, self.client.course_history)
         elif url.path in ("/area", "/document"):
             query = parse_qs(url.query)
             area = query.get("name", [""])[0] if url.path == "/area" else "document"
@@ -212,6 +220,7 @@ class Handler(BaseHTTPRequestHandler):
             try:
                 client = StudentVue(config["STUDENTVUE_URL"])
                 client.login(config["STUDENTVUE_USERNAME"], config["STUDENTVUE_PASSWORD"])
+                client.course_history = read_course_history(client.origin, config["STUDENTVUE_USERNAME"], config["STUDENTVUE_PASSWORD"])
                 type(self).client = client
                 self.send_json(200, {"logged_in": True})
             except AuthenticationError as exc:

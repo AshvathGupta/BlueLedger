@@ -31,6 +31,9 @@ def fake_book(_client, period):
 
 class HostedAppTests(unittest.TestCase):
     def setUp(self):
+        gpa_patch = patch("app.read_course_history", return_value={})
+        self.gpas = gpa_patch.start()
+        self.addCleanup(gpa_patch.stop)
         self.origin = "https://grades.example"
         self.store = MemoryStore()
         self.key = Fernet.generate_key()
@@ -142,6 +145,25 @@ class HostedAppTests(unittest.TestCase):
         app = create_app({**self.config, "SESSION_KEY": "", "REDIS_URL": "", "REDIS_TOKEN": ""})
         response = self.post("/login", {"username": "alice", "password": "correct"}, app.test_client())
         self.assertEqual(response.status_code, 503)
+
+    def test_students_only_see_their_own_reported_gpa(self):
+        reported = [{"label": "Cum GPA", "score": "2.750", "date": "11/01/2025"}]
+        self.gpas.return_value = {"gpas": reported, "terms": [{"courses": [{"title": "Private course"}]}]}
+        self.login()
+        self.assertNotIn("2.750", str(self.store.values))
+        self.assertNotIn("Private course", str(self.store.values))
+        self.assertEqual(self.get("/course-history").json["terms"], self.gpas.return_value["terms"])
+        self.gpas.return_value = {}
+        other = self.app.test_client()
+        self.login("bob", other)
+        with patch.object(StudentVue, "_gradebook", fake_book):
+            self.assertEqual(self.get("/dashboard-periods").json["gpas"], reported)
+            self.assertEqual(self.get("/dashboard-periods", other).json["gpas"], [])
+        self.post("/logout", {})
+        self.assertEqual(self.get("/dashboard-periods").status_code, 401)
+        self.assertEqual(self.get("/course-history").status_code, 401)
+        self.assertEqual(self.get("/course-history", other).json["terms"], [])
+        self.assertFalse(any(key.endswith(":courses") for key in self.store.values))
 
     def test_nonpersistent_cookie(self):
         response = self.login(remember=False)
