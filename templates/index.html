@@ -27,6 +27,7 @@
     </div>
     <nav id="area-nav" class="area-nav" aria-label="Student tools">
       <button type="button" data-area="grades" aria-current="page"><svg class="nav-icon" aria-hidden="true"><use href="#icon-grades"/></svg>Grades</button>
+      <button type="button" data-area="gpa"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m2 9 10-5 10 5-10 5zM6 11v6q6 5 12 0v-6m4-2v7"/></svg>GPA</button>
       <button type="button" data-area="history" aria-label="Course history"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2.4 7M3 5v6h6m3-4v5l3 2"/></svg>History</button>
       <button type="button" data-area="schedule"><svg class="nav-icon" aria-hidden="true"><use href="#icon-schedule"/></svg>Schedule</button>
       <details id="tools">
@@ -62,21 +63,11 @@
           </div>
           <nav id="period-nav" aria-label="Semester"></nav>
         </div>
-        <div class="overview-grid">
         <section class="panel overview-panel" aria-label="Grades by class">
           <div class="table-wrap">
             <table class="overview-table"><thead id="overview-head"></thead><tbody id="overview-body"></tbody></table>
           </div>
         </section>
-        <section class="panel gpa-card" aria-labelledby="gpa-heading">
-          <div class="gpa-head"><h2 id="gpa-heading">StudentVUE GPA</h2>
-            <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m2 9 10-5 10 5-10 5zM6 11v6q6 5 12 0v-6m4-2v7"/></svg>
-          </div>
-          <div id="gpa-values" aria-live="polite"></div>
-          <p id="gpa-date" class="muted"></p>
-          <button id="open-gpa" class="button secondary" type="button">Course history <span aria-hidden="true">→</span></button>
-        </section>
-        </div>
         <div class="detail-heading">
           <h2>Class details</h2>
           <div class="course-picker"><label for="course-select" class="sr-only">Class</label><select id="course-select"></select></div>

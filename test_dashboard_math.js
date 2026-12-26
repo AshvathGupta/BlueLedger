@@ -60,7 +60,7 @@ test('grade labels handle leading zeroes and ordinal suffixes', () => {
     '1st grade,2nd grade,3rd grade,9th grade,10th grade,11th grade,12th grade,Kindergarten');
 });
 
-test('history uses grade level, search, and validated transcript codes independently', () => {
+function createHistoryDashboard() {
   const run = createDashboard();
   run(`
     class Item {
@@ -89,6 +89,36 @@ test('history uses grade level, search, and validated transcript codes independe
     let grade;
     const create = document.createElement;
     document.createElement = tag => tag === "select" ? (grade = new Item()) : create();
+  `);
+  return run;
+}
+
+test('GPA opens separately with reported scores and weighted courses, then returns to Grades', async () => {
+  const run = createHistoryDashboard();
+  await run(`
+    const nodes = {};
+    document.querySelector = key => nodes[key] ??= new Item();
+    document.querySelectorAll = () => [];
+    record.gpas = [{label:"Cum GPA", score:"3.100"}, {label:"Weighted GPA", score:"3.400"}];
+    let endpoint;
+    request = async path => { endpoint = path; return record; };
+    showArea("gpa");
+    Promise.resolve();
+  `);
+  assert.equal(run('endpoint'), '/course-history');
+  assert.equal(run('$("#dashboard").hidden'), true);
+  assert.equal(run('$("#area-title").textContent'), 'GPA');
+  assert.equal(run('$("#area-content").children[0].children.map(c => c.children[1].textContent).join(",")'), '3.100,3.400');
+  assert.equal(run('$("#area-content").children.at(-1).children.length'), 1);
+  assert.equal(run('grade.options.length'), 2);
+  assert.equal(run('showArea("grades"); $("#dashboard").hidden'), false);
+  assert.equal(run('$("#area-view").hidden'), true);
+  assert.equal(run('$("#refresh").hidden'), false);
+});
+
+test('history uses grade level, search, and validated transcript codes independently', () => {
+  const run = createHistoryDashboard();
+  run(`
     renderHistory(root, record);
     const [views, note, tools, list] = root.children;
     const [search, filter, count] = tools.children;

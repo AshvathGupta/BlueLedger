@@ -4,7 +4,7 @@ BlueLedger is a StudentVUE grade dashboard with a hosted sign-in page and a loca
 
 ## Course history and GPA
 
-Open **History** from the navigation bar or **Course history** on the GPA card. Search by course, school or code and filter by grade level. Each entry keeps its original term, school, mark and attempted and earned credits. A class can appear in more than one term.
+Open **GPA** for your district-reported GPAs and course weighting. Choose **Course history** there or open the **History** tab to see all courses. Search by course, school or code and filter by grade level. Each entry keeps its original term, school, mark and attempted and earned credits. A class can appear in more than one term.
 
 When you sign in, BlueLedger reads the same district’s StudentVUE Course History page. The GPA values and dates come directly from the district. If StudentVUE provides GPA calculation rows, each GPA tab shows the included courses, credit weight and bonus as reported. Inclusion in a GPA does not necessarily earn extra points.
 

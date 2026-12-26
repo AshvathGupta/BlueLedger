@@ -796,7 +796,6 @@ function renderAssignments() {
 function renderCourse() {
   activateSimulation();
   renderOverview();
-  renderGpa();
   renderWeights();
   renderChart();
   const categories = details().categories;
@@ -830,24 +829,8 @@ $("#target-assignment").addEventListener("change", () => {
   renderTarget();
 });
 
-function renderGpa() {
-  const root = $("#gpa-values"), date = $("#gpa-date");
-  root.replaceChildren();
-  const values = data.gpas || [];
-  const sameDate = values.length && values.every(g => g.date && g.date === values[0].date);
-  for (const g of values) {
-    const row = el("div", null, "reported-gpa");
-    row.append(el("span", g.label), el("strong", g.score));
-    if (!sameDate && g.date) row.append(el("small", g.date));
-    root.append(row);
-  }
-  if (!values.length) root.append(el("p", "GPA unavailable", "gpa-missing"));
-  date.textContent = !values.length ? "Sign out and back in to check Course History." :
-    (sameDate ? "Reported " + values[0].date + " · " : "") + "Updates at sign-in";
-}
-
 async function hostedDashboard() {
-  const { periods, gpas } = await request("/dashboard-periods");
+  const { periods } = await request("/dashboard-periods");
   const results = new Array(periods.length);
   let next = 0;
   async function worker() {
@@ -857,7 +840,7 @@ async function hostedDashboard() {
     }
   }
   await Promise.all(Array.from({ length: Math.min(3, periods.length) }, worker));
-  const merged = { periods: [], classes: [], gpas }, classes = new Map();
+  const merged = { periods: [], classes: [] }, classes = new Map();
   for (const result of results) {
     for (const period of result.periods) {
       if (!merged.periods.some(p => p.index === period.index)) merged.periods.push(period);
@@ -909,7 +892,7 @@ async function loadDashboard(refresh = false) {
       periodId = (quarters[0] || data.periods[0]).index;
     }
     $("#dashboard").hidden = activeArea !== "grades";
-    $("#refresh").hidden = activeArea === "history";
+    $("#refresh").hidden = usesCourseHistory(activeArea);
     $("#connection").textContent = "StudentVUE connected";
     $("#connection").classList.add("online");
     notice("");
@@ -956,6 +939,7 @@ $("#whatif-form").addEventListener("submit", event => {
   renderScenario();
 });
 const areaInfo = {
+  gpa: ["GPA", "Reported by StudentVUE at your last sign-in."],
   history: ["Course history", "StudentVUE records from your last sign-in."],
   schedule: ["Schedule", "Classes and rooms by term."],
   attendance: ["Attendance", "Attendance events and totals by period."],
@@ -964,10 +948,12 @@ const areaInfo = {
   student: ["Student info", "Your school and counselor information."]
 };
 
+const usesCourseHistory = area => area === "gpa" || area === "history";
+
 function showArea(area) {
   if (area !== "grades" && !areaInfo[area]) return;
   activeArea = area;
-  $("#refresh").hidden = area === "history" || !data;
+  $("#refresh").hidden = usesCourseHistory(area) || !data;
   areaRequest++;
   $("#dashboard").hidden = area !== "grades" || !data;
   $("#area-view").hidden = area === "grades";
@@ -1008,19 +994,35 @@ function gradeLabel(value) {
   return n + suffix + " grade";
 }
 
-function renderHistory(root, record) {
+function renderGpa(root, record) {
+  const summary = el("div", null, "gpa-summary");
+  for (const g of record.gpas || []) {
+    const card = el("div", null, "gpa-card");
+    card.append(el("span", g.label), el("strong", g.score));
+    if (g.date) card.append(el("small", "Reported " + g.date));
+    summary.append(card);
+  }
+  if (summary.children.length) root.append(summary);
+  else root.append(el("p", "GPA unavailable. Sign out and back in to check StudentVUE again.", "muted"));
+
+  const heading = el("div", null, "gpa-heading");
+  const history = el("button", "Course history →", "button secondary");
+  history.type = "button";
+  history.addEventListener("click", () => {
+    showArea("history");
+    $("#area-title").setAttribute("tabindex", "-1");
+    $("#area-title").focus();
+  });
+  heading.append(el("h2", "Course weighting"), history);
+  root.append(heading);
+  renderHistory(root, record, true);
+}
+
+function renderHistory(root, record, gpaView = false) {
   const terms = [...(record.terms || [])].sort((a, b) =>
     (Number(b.grade) || 0) - (Number(a.grade) || 0) ||
     b.year.localeCompare(a.year, undefined, { numeric: true }) || Number(b.order) - Number(a.order));
-  const summaries = el("div", null, "history-summary");
-  for (const g of record.gpas || []) {
-    const item = el("div");
-    item.append(el("span", g.label), el("strong", g.score));
-    if (g.date) item.append(el("small", g.date));
-    summaries.append(item);
-  }
-  if (summaries.children.length) root.append(summaries);
-  if (!terms.length) {
+  if (!terms.length && !record.calculations?.length) {
     root.append(el("p", "No course records were available at sign-in. Sign out and back in to load them.", "muted"));
     return;
   }
@@ -1033,6 +1035,11 @@ function renderHistory(root, record) {
   const weightedCredits = weightedCourses.reduce((sum, c) => sum + num(c.earned), 0);
   const completedCredits = allCourses.reduce((sum, c) =>
     c.level === "High School" && c.mark && num(c.earned) > 0 ? sum + num(c.earned) : sum, 0);
+  if (gpaView && !weightedCourses.length && !calculations.length) {
+    root.append(el("p", record.transcriptMatched ? "No completed courses had extra weight." :
+      "StudentVUE didn’t provide enough information to verify course weighting.", "history-note"));
+    return;
+  }
   const views = el("div", null, "history-tabs");
   views.setAttribute("role", "group");
   views.setAttribute("aria-label", "Course lists");
@@ -1044,7 +1051,8 @@ function renderHistory(root, record) {
   const grade = el("select");
   grade.setAttribute("aria-label", "Grade level");
   grade.append(new Option("All grades", ""));
-  for (const label of new Set(terms.map(t => gradeLabel(t.grade)))) grade.append(new Option(label, label));
+  const gradeTerms = gpaView ? terms.filter(t => t.courses.some(program)) : terms;
+  for (const label of new Set(gradeTerms.map(t => gradeLabel(t.grade)))) grade.append(new Option(label, label));
   const counter = el("span", "", "muted");
   counter.setAttribute("role", "status");
   tools.append(search, grade, counter);
@@ -1052,7 +1060,7 @@ function renderHistory(root, record) {
   const note = el("p", null, "history-note");
   const list = el("div", null, "history-list");
   root.append(views, note, tools, list);
-  let selected = "all";
+  let selected = gpaView ? (weighted || (weightedCourses.length ? "weighted" : calculations[0])) : "all";
   const buttons = new Map();
   function addView(label, value) {
     const button = el("button", label, "analysis-period");
@@ -1065,9 +1073,10 @@ function renderHistory(root, record) {
     views.append(button);
     buttons.set(value, button);
   }
-  addView("All courses · " + allCourses.length, "all");
+  if (!gpaView) addView("All courses · " + allCourses.length, "all");
   if (weightedCourses.length) addView("Weighted courses · " + weightedCourses.length, "weighted");
   for (const group of calculations) addView(group.label, group);
+  views.hidden = buttons.size < 2;
   function update() {
     for (const [key, button] of buttons) button.setAttribute("aria-pressed", String(key === selected));
     const query = search.value.trim().toLowerCase();
@@ -1151,6 +1160,7 @@ function renderArea(area, result) {
   const root = $("#area-content");
   root.replaceChildren();
   const empty = text => root.append(el("p", text, "muted"));
+  if (area === "gpa") return renderGpa(root, result);
   if (area === "history") return renderHistory(root, result);
   if (area === "attendance") {
     const totals = el("div", null, "area-stats");
@@ -1222,7 +1232,7 @@ async function loadArea(area) {
   root.replaceChildren(el("p", "Loading from StudentVUE…", "muted"));
   $("#area-refresh").disabled = true;
   try {
-    const result = await request(area === "history" ? "/course-history" : "/area?name=" + encodeURIComponent(area));
+    const result = await request(usesCourseHistory(area) ? "/course-history" : "/area?name=" + encodeURIComponent(area));
     if (id === areaRequest) renderArea(area, result);
   } catch (error) {
     if (id === areaRequest) {
@@ -1234,12 +1244,6 @@ async function loadArea(area) {
   }
 }
 
-$("#open-gpa").addEventListener("click", () => {
-  showArea("history");
-  $("#area-title").setAttribute("tabindex", "-1");
-  $("#area-title").focus();
-  window.scrollTo(0, 0);
-});
 $("#area-nav").addEventListener("click", event => {
   const button = event.target.closest("[data-area]");
   if (button) { $("#tools").open = false; showArea(button.dataset.area); }

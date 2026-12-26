@@ -1102,7 +1102,6 @@ body { padding-top:18px; }
   border-color:#c3e2ff59; color:white;
   background:var(--liquid-light),linear-gradient(135deg,#a7deff2b,#6fb4ff38);
 }
-.overview-grid { display:grid; grid-template-columns:minmax(0, 1fr) minmax(290px, 30%); gap:18px; align-items:stretch }
 .overview-panel { padding:12px 24px; display:grid; align-items:center }
 .overview-panel .table-wrap { min-width:0 }
 .overview-table tr > :not(:first-child) { text-align:right; width:17% }
@@ -1112,19 +1111,20 @@ body { padding-top:18px; }
 .overview-table .grade-link { color:#d2e5ff; box-shadow:none; background:none; border:1px solid transparent; font-size:.96rem; font-weight:500; min-height:34px; padding:4px 10px }
 .overview-table tr td:last-child .grade-link { color:#9fd6ff; font-weight:700 }
 .overview-table .grade-link:is(:hover,[aria-current]) { color:white; background:#7bbaff26; border-color:#8ccaff50 }
-.gpa-card { padding:20px 24px; display:flex; flex-direction:column; gap:10px; background:var(--shine),linear-gradient(150deg,#b6dfff20,#04152a80 90%) }
- .gpa-head { display:flex; align-items:center; justify-content:space-between }
-.gpa-head svg { color:#b6dbff; width:24px; height:24px }
-#gpa-values { display:grid; gap:14px; margin:auto 0; padding:10px 0 }
-.reported-gpa { display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; font-size:.93rem; color:#c4e1ff }
-.reported-gpa:first-child { display:grid; justify-content:start; gap:0 }
-.reported-gpa strong { color:white; font-size:1.55rem; font-weight:600; letter-spacing:-.035em; line-height:1.1 }
-.reported-gpa:first-child strong { font-size:clamp(3.4rem,5vw,4.3rem); letter-spacing:-.055em; text-shadow:0 0 32px #62b3ff55 }
-.gpa-missing { font-size:1.3rem; font-weight:600 }
-#gpa-date { color:#bdd1eb; font-size:.8rem; line-height:1.45 }
-#open-gpa { text-decoration:none }
-#open-gpa { margin-top:6px; width:100%; justify-content:center; min-height:40px; background:#b1ddff14; color:#eef8ff }
-#open-gpa:hover { background:#b1ddff30 }
+.gpa-summary { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(225px,100%),1fr)); gap:16px }
+.gpa-card {
+  padding:clamp(18px,3vw,30px); display:flex; flex-direction:column; gap:7px;
+  background:var(--liquid-light),linear-gradient(145deg,#85c7ff20,#04152a66);
+  box-shadow:inset 0 1px #e4f4ff22; border:1px solid #a6d1ff33; border-radius:21px;
+}
+.gpa-card span { font-weight:550; color:#c4e1ff }
+.gpa-card strong {
+  color:white; font-size:clamp(2.6rem,5vw,4.3rem); line-height:1.1; font-weight:600;
+  font-variant-numeric:tabular-nums; letter-spacing:-.05em; text-shadow:0 0 30px #62b3ff40;
+}
+.gpa-card small { font-size:.84rem; color:var(--muted) }
+.gpa-heading { margin-top:10px; display:flex; flex-wrap:wrap; gap:10px; align-items:center; justify-content:space-between }
+.gpa-heading .button { font-size:.85rem }
 .detail-heading { align-items:center; margin:32px 0 12px; position:relative; z-index:4 }
 .analysis-periods { margin-bottom:16px }
 .weights, .chart-panel, .assignments-panel { padding:22px 24px }
@@ -1142,20 +1142,12 @@ body { padding-top:18px; }
 #login-form input:not([type="checkbox"]) { background:#04112875; border-color:#add4ff45; border-radius:15px; font-size:16px }
 .login-submit { background:linear-gradient(145deg,#4da6ff,#155ecc); border-color:#9cd6ff99 }
 @media(max-width:930px) {
-  .overview-grid { grid-template-columns:minmax(0,1fr) 260px; gap:12px }
-  .overview-panel, .gpa-card { padding:16px }
+  .overview-panel { padding:16px }
   .overview-table .grade-link { padding:4px 5px; font-size:.85rem }
   .overview-table .overview-name { min-width:90px; font-size:.87rem }
   #area-nav button, #tools summary { padding:8px 11px }
 }
-@media(max-width:780px) {
-  .overview-grid { display:flex; flex-direction:column }
-  .gpa-card { display:grid; grid-template-columns:1fr auto; align-items:center; gap:8px 14px }
-  .gpa-head, #gpa-values { grid-column:1/-1 }
-  #gpa-values { display:flex; flex-wrap:wrap; gap:20px; padding:0 }
-  .reported-gpa, .reported-gpa:first-child { display:grid; gap:4px }
-  .reported-gpa strong, .reported-gpa:first-child strong { font-size:2rem }
-  #open-gpa { margin:0; font-size:.82rem; padding:8px 12px }
+@media(max-width:850px) {
   .topbar { grid-template-columns:1fr auto; border-radius:28px; padding:12px 14px; gap:10px }
   #area-nav { grid-row:2; grid-column:1/-1; justify-content:space-evenly }
   .workspace { padding:23px 0 46px }
@@ -1181,14 +1173,11 @@ body { padding-top:18px; }
 }
 
 /* Course history */
-.history-summary, .history-tabs, .history-filters, .history-heading {
+.history-tabs, .history-filters, .history-heading {
   display:flex; align-items:center; flex-wrap:wrap; gap:10px;
 }
-.history-summary { gap:18px 42px; padding:2px 0 18px; border-bottom:1px solid #b2d9ff24 }
-.history-summary > div { display:grid; grid-template-columns:auto auto; align-items:center; column-gap:16px }
-.history-summary span, .history-heading span { font-size:.87rem; color:#c5dcfa }
-.history-summary strong { grid-column:2; grid-row:1/3; font-size:1.85rem; letter-spacing:-.04em }
-.history-summary small, .history-term small { display:block; color:var(--muted); font-weight:400; font-size:.78rem }
+.history-heading span { font-size:.87rem; color:#c5dcfa }
+.history-term small { display:block; color:var(--muted); font-weight:400; font-size:.78rem }
 .history-tabs { gap:7px }
 .history-note { font-size:.9rem; line-height:1.55; color:#b9d3f2; max-width:85ch }
 .history-filters input { flex:1 1 220px; max-width:400px }
@@ -1230,8 +1219,13 @@ body { padding-top:18px; }
   #area-nav > button, #tools summary { font-size:.85rem; padding:8px }
 }
 @media(max-width:610px) {
-  .history-summary { gap:10px; display:grid }
-  .history-summary > div { grid-template-columns:1fr auto }
+  .gpa-summary { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px }
+  .gpa-card { padding:14px 10px; border-radius:16px; overflow-wrap:anywhere }
+  .gpa-card:only-child { grid-column:1/-1 }
+  .gpa-card span { font-size:.84rem; flex:1 }
+  .gpa-card strong { font-size:clamp(1.7rem,7.6vw,2.6rem) }
+  .gpa-card small { font-size:.73rem }
+  .gpa-heading h2 { font-size:1.05rem }
   .history-filters input { max-width:100%; flex-basis:100%; font-size:16px }
   .history-filters .select-widget { flex-basis:155px }
   .history-filters .select-option { min-height:44px }
@@ -1242,6 +1236,8 @@ body { padding-top:18px; }
   .history-term tbody th { font-size:.86rem }
   .history-term small { font-size:.7rem }
   .bonus-flag { margin:3px 0; display:block; width:fit-content }
-  #area-nav > button, #tools summary { padding:7px 5px; font-size:clamp(.74rem,3.4vw,.86rem) }
+  #area-nav { gap:0; justify-content:space-between }
+  #area-nav > button, #tools summary { padding:9px clamp(2px,1vw,6px); font-size:clamp(.69rem,3.25vw,.86rem); gap:3px }
+  #tools summary .select-chevron { margin-left:1px; width:6px; height:6px; flex-basis:6px }
   .history-tabs button { white-space:normal }
 }
